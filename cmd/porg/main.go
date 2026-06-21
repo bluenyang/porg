@@ -8,7 +8,7 @@ import (
 
 func main() {
 	srv := wire.NewServer(":5432")
-	log.Panicln("porg listening on port 5432")
+	log.Println("porg listening on port 5432")
 	if err := srv.Listen(); err != nil {
 		log.Fatalf("server error: %v", err)
 	}

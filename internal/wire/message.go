@@ -1,18 +1,25 @@
 package wire
 
-// MessageType PostgreSQL 프론트엔드/백엔드 메시지 타입 바이트
-type MessageType byte
+// FrontendMessageType 클라이언트 → 서버
+type FrontendMessageType byte
 
 const (
-	MsgQuery           = 'Q' // Simple Query
-	MsgParse           = 'P' // Extended: Parse
-	MsgBind            = 'B' // Extended: Bind
-	MsgExecute         = 'E' // Extended: Execute
-	MsgSync            = 'S' // Sync
-	MsgTerminate       = 'X' // Terminate
-	MsgDataRow         = 'D' // 결과 행
-	MsgRowDesc         = 'T' // 컬럼 메타데이터
-	MsgCommandComplete = 'C'
-	MsgReadyForQuery   = 'Z'
-	MsgErrorResponse   = 'E' // 서버→클라이언트
+	MsgQuery     FrontendMessageType = 'Q' // Simple Query
+	MsgParse     FrontendMessageType = 'P' // Extended: Parse
+	MsgBind      FrontendMessageType = 'B' // Extended: Bind
+	MsgExecute   FrontendMessageType = 'E' // Extended: Execute
+	MsgSync      FrontendMessageType = 'S' // Sync
+	MsgTerminate FrontendMessageType = 'X' // Terminate
+)
+
+// BackendMessageType 서버 → 클라이언트
+type BackendMessageType byte
+
+const (
+	MsgDataRow         BackendMessageType = 'D'
+	MsgRowDescription  BackendMessageType = 'T'
+	MsgCommandComplete BackendMessageType = 'C'
+	MsgReadyForQuery   BackendMessageType = 'Z'
+	MsgErrorResponse   BackendMessageType = 'E'
+	MsgAuthRequest     BackendMessageType = 'R'
 )

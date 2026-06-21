@@ -5,3 +5,7 @@
 /build/
 /dist/
 /out/
+
+.stignore
+.stfolder/
+.stversions/

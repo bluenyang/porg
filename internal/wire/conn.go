@@ -46,6 +46,20 @@ func (c *Conn) Handle() {
 	//  1. write AuthenticationOk  ('R', length=8, 0)
 	//  2. write ParameterStatus   ('S', ...)  // 최소 server_version, client_encoding
 	//  3. write ReadyForQuery     ('Z', 'I')
+
+	// AuthOK: Int32(0)
+	// 성공하면 'R' | 0 0 0 8 | 0 0 0 0
+	buf := make([]byte, 4)
+	if err := c.writeMessage(byte(MsgAuthRequest), buf); err != nil {
+		fmt.Printf("writeMessage error: %v\n", err)
+		return
+	}
+	// 준비되면 'Z' | 0 0 0 5 | 'I'
+	if err := c.writeMessage(byte(MsgReadyForQuery), []byte{'I'}); err != nil {
+		fmt.Printf("writeMessage error: %v\n", err)
+		return
+	}
+
 	// 그 다음 Simple Query 루프에서 MsgQuery 처리
 }
 
@@ -89,4 +103,17 @@ func (c *Conn) readStartUp() (map[string]string, error) {
 	}
 
 	return params, nil
+}
+
+func (c *Conn) writeMessage(typ byte, payload []byte) error {
+	// length = 4(자기 4바이트) + payload 길이
+	length := int32(4 + len(payload))
+	if err := binary.Write(c.conn, binary.BigEndian, typ); err != nil {
+		return fmt.Errorf("write typ: %w", err)
+	}
+	if err := binary.Write(c.conn, binary.BigEndian, length); err != nil {
+		return fmt.Errorf("write length: %w", err)
+	}
+	_, err := c.conn.Write(payload)
+	return err
 }

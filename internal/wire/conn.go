@@ -19,7 +19,13 @@ func NewConn(conn net.Conn) *Conn {
 	return &Conn{conn: conn}
 }
 
-// Handle Client의 연결 처리
+// Handle = 연결 1개의 수명주기.
+// 순서:
+//  1. StartupMessage 수신 (타입 바이트 없음)
+//  2. AuthenticationOk 송신
+//  3. (선택) ParameterStatus, BackendKeyData
+//  4. ReadyForQuery 송신
+//  5. 이후 type+length 프레임 루프 (Query 'Q' 등)
 func (c *Conn) Handle() {
 	defer func(conn net.Conn) {
 		err := conn.Close()
@@ -36,9 +42,16 @@ func (c *Conn) Handle() {
 	}
 	fmt.Printf("client connected: user %s, database %s\n", params["user"], params["database"])
 
-	//TODO: Check authentication and ready for query
+	// TODO(handshake):
+	//  1. write AuthenticationOk  ('R', length=8, 0)
+	//  2. write ParameterStatus   ('S', ...)  // 최소 server_version, client_encoding
+	//  3. write ReadyForQuery     ('Z', 'I')
+	// 그 다음 Simple Query 루프에서 MsgQuery 처리
 }
 
+// length = 자기 4바이트 + version(4) + "key\0value\0...\0\0"
+// payload 크기는 항상 length-4. type 바이트가 없으므로
+// 일반 메시지 리더와 분리해야 한다.
 func (c *Conn) readStartUp() (map[string]string, error) {
 	// read whole length
 	var length int32
@@ -53,6 +66,9 @@ func (c *Conn) readStartUp() (map[string]string, error) {
 	}
 
 	// Check protocol version
+	// 0x00030000 = Protocol 3.0 (현재 사실상 표준)
+	// 이 자리에 SSLRequest(80877103) / CancelRequest(80877102)가
+	// 올 수 있다. 지금은 미지원 → 나중에 version 분기 필요.
 	version := binary.BigEndian.Uint32(payload[0:4])
 	if version != protocolVersion {
 		return nil, fmt.Errorf("invalid version: %d", version)
@@ -60,6 +76,8 @@ func (c *Conn) readStartUp() (map[string]string, error) {
 
 	params := make(map[string]string)
 	parts := strings.Split(string(payload[4:]), "\x00")
+	// Startup parameter: (key\0 value\0)* \0
+	// 흔한 키: user, database, client_encoding, application_name
 	for i := 0; i < len(parts)-1; i += 2 {
 		key := parts[i]
 		if key == "" {
